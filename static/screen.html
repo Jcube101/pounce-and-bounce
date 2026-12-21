@@ -43,6 +43,7 @@ table{border-collapse:collapse;width:100%}td{padding:.42em .3em;border-bottom:2p
 h1{font-size:calc(var(--u)*7)}h2{font-size:calc(var(--u)*4.4)}
 .champ p{font-size:calc(var(--u)*2.4);font-weight:600}.champ h1{font-size:calc(var(--u)*6);min-width:0;max-width:100%}.champ.c2 h1{font-size:calc(var(--u)*4.4)}
 .champ.c3{display:flex;flex-wrap:wrap;column-gap:calc(var(--u)*2)}.champ.c3 p{width:100%}.champ.c3 h1{font-size:calc(var(--u)*3)}
+.champ.c3 h1:not(:last-child)::after{content:","}     /* names that share a line must not read as one */
 /* On a winner's colour, every theme's text goes black. */
 body.final{--ink:#000;--soft:#231a00;--panel:rgba(0,0,0,.28);--answer:#000;color:#000}
 .rules{list-style:none;padding:0;font-size:calc(var(--u)*2.7);display:grid;gap:.7em;font-weight:500}
