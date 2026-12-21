@@ -4,9 +4,10 @@ const T = id => S.teams.find(t => t.id === id) || { name: "Team", color: "#fff",
 const angleOf = id => S.teams.findIndex(t => t.id === id) * 137.5 + 25;      // by join order
 const ladder = () => [...S.teams].sort((a, b) => b.score - a.score);          // only the scoreboards rank
 
+/* One marker per team, in join order. The columns use v. The target works from score and a (see spreadMarks). */
 const scoreMarks = () => {
   const top = Math.max(100, ...S.teams.map(t => t.score * 1.05));
-  return S.teams.map(t => ({ key: t.id, t, a: angleOf(t.id), v: t.score < 0 ? -1 : Math.min(.95, t.score / top) }));
+  return S.teams.map(t => ({ key: t.id, t, a: angleOf(t.id), score: t.score, v: t.score < 0 ? -1 : Math.min(.95, t.score / top) }));
 };
 const rings = (f, l) => theme.clock(f, l);
 function show(html) {

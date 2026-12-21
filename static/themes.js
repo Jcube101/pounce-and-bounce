@@ -21,6 +21,43 @@ const polar = (r, deg) => [r * 100 * Math.cos(deg * Math.PI / 180), r * 100 * Ma
 
 const marker = t => `<g class="mark new">${avatar(t, 8.2, true)}</g>`;
 
+/* Score markers on the target, as x,y in the same units as polar(). Ring n spans radius (10-n)*10 to (11-n)*10.
+   The lowest score sits on ring 2, the highest on ring 10, the rest in proportion; all equal means all on ring 2.
+   Below zero goes outside ring 1. Teams on one ring share it evenly, starting from the first one's own angle, and
+   any two markers that still touch are nudged apart, sideways along the ring first. Items arrive in join order. */
+const RING2 = 85, RING10 = 5, OUTSIDE = 105, EDGE = 90, APART = 22, STAY = .35;
+function spreadMarks(items) {
+  const scores = items.filter(m => m.score >= 0).map(m => m.score), lo = Math.min(...scores), hi = Math.max(...scores);
+  const dots = items.map(m => {
+    const r = m.score < 0 ? OUTSIDE : hi > lo ? RING2 - (RING2 - RING10) * (m.score - lo) / (hi - lo) : RING2;
+    return { r, ring: Math.min(10, 11 - Math.ceil(r / 10)), out: m.score < 0 };
+  });
+  dots.forEach((d, i) => {
+    const mates = dots.filter(e => e.ring === d.ring), rad = (items[dots.indexOf(mates[0])].a + 360 * mates.indexOf(d) / mates.length) * Math.PI / 180;
+    d.home = rad; d.x = d.r * Math.cos(rad); d.y = d.r * Math.sin(rad);
+  });
+  const shift = (p, dx, dy) => {           // sideways in full, along the radius only a little, so it stays on its ring
+    const r = Math.hypot(p.x, p.y), ux = r > 1e-6 ? p.x / r : Math.cos(p.home), uy = r > 1e-6 ? p.y / r : Math.sin(p.home);
+    const out = dx * ux + dy * uy, keep = p.out ? 0 : STAY;
+    p.x += dx - out * (1 - keep) * ux; p.y += dy - out * (1 - keep) * uy;
+    const now = Math.hypot(p.x, p.y), to = p.out ? OUTSIDE : Math.min(now, EDGE);
+    if (now > 1e-6 && to !== now) { p.x *= to / now; p.y *= to / now; }
+  };
+  for (let round = 0; round < 500; round++) {
+    let touching = false;
+    for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) {
+      const a = dots[i], b = dots[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d >= APART) continue;
+      touching = true;
+      if (d < 1e-6) { dx = Math.cos(b.home); dy = Math.sin(b.home); d = 1; }
+      const push = (APART - d) / 2 + .02;
+      shift(a, -dx / d * push, -dy / d * push); shift(b, dx / d * push, dy / d * push);
+    }
+    if (!touching) break;
+  }
+  return dots.map(p => [p.x, p.y]);
+}
+
 const THEMES = {
   /* Paper target: teams close in on the bull, rings vanish as time runs out. */
   target: {
@@ -29,11 +66,12 @@ const THEMES = {
     place(items) {
       const g = $(".marks", this.el), keep = new Set(items.map(m => m.key));
       for (const [k, el] of this.marks) if (!keep.has(k)) { el.remove(); this.marks.delete(k); }
-      for (const m of items) {
-        let el = this.marks.get(m.key); const [x, y] = polar(m.v < 0 ? 1.05 : 1 - m.v, m.a);
+      const spots = items.length && items.every(m => m.score != null) ? spreadMarks(items) : items.map(m => polar(m.v < 0 ? 1.05 : 1 - m.v, m.a));
+      items.forEach((m, i) => {
+        let el = this.marks.get(m.key); const [x, y] = spots[i];
         if (!el) { el = document.createElementNS("http://www.w3.org/2000/svg", "g"); el.setAttribute("class", "mark"); el.innerHTML = marker(m.t); g.append(el); this.marks.set(m.key, el); }
         el.style.transform = `translate(${x}px,${y}px)`;
-      }
+      });
     },
     clock(frac, label) {
       const on = frac == null ? 10 : Math.ceil(frac * 10), mid = $(".mid", this.el);
