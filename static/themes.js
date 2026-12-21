@@ -19,7 +19,7 @@ function targetSVG() {
 }
 const polar = (r, deg) => [r * 100 * Math.cos(deg * Math.PI / 180), r * 100 * Math.sin(deg * Math.PI / 180)];
 
-const marker = (t) => `<g class="mark new"><circle r="6.6" fill="${t.color}" stroke="#000" stroke-width="2.6"/><circle r="6.6" fill="none" stroke="#fff" stroke-width="1.2"/><text dy="1.9">${esc(initials(t.name))}</text></g>`;
+const marker = t => `<g class="mark new">${avatar(t, 8.2, true)}</g>`;
 
 const THEMES = {
   /* Paper target: teams close in on the bull, rings vanish as time runs out. */
@@ -53,11 +53,12 @@ const THEMES = {
     place(items) {
       const box = $(".cols", this.el), keep = new Set(items.map(m => m.key)); this.has = items.length > 0;
       for (const [k, el] of this.cols) if (!keep.has(k)) { el.remove(); this.cols.delete(k); }
-      for (const m of items) {
+      items.forEach((m, i) => {
         let el = this.cols.get(m.key);
-        if (!el) { el = document.createElement("div"); el.className = "col"; el.style.setProperty("--c", m.t.color); el.innerHTML = `<b>${esc(initials(m.t.name))}</b>`; el.style.height = "14%"; box.append(el); this.cols.set(m.key, el); el.offsetHeight; }
+        if (!el) { el = document.createElement("div"); el.className = "col"; el.style.setProperty("--c", m.t.color); el.innerHTML = `<svg viewBox="-14.5 -14.5 29 29" aria-hidden="true">${avatar(m.t, 12)}</svg>`; el.style.height = "14%"; box.append(el); this.cols.set(m.key, el); el.offsetHeight; }
+        if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);      // columns stand in the order given
         el.style.height = 14 + 82 * Math.max(0, Math.min(1, m.v)) + "%";
-      }
+      });
     },
     clock(frac, label) {
       const cols = this.has && label == null; $(".dial", this.el).style.opacity = cols ? 0 : 1; $(".cols", this.el).style.opacity = cols ? 1 : 0;
