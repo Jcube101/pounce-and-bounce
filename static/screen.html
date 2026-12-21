@@ -9,9 +9,9 @@ body.big #card{right:auto;left:calc(var(--u)*4);width:calc(var(--u)*46);height:c
 body.big #card,#card{transform-origin:center}
 body:not(.big) #card{left:auto}
 .dial,.cols{position:absolute;inset:0;transition:opacity .3s}.hand{transition:none}
-.cols{display:flex;align-items:flex-end;gap:3%;padding:4% 5% 0;border-bottom:calc(var(--u)*.6) solid #000}
+.cols{display:flex;align-items:flex-end;gap:1.5%;padding:4% 2% 0;border-bottom:calc(var(--u)*.6) solid #000}
 .col{flex:1;min-width:0;background:var(--c);border:calc(var(--u)*.28) solid #000;border-bottom:0;transition:height 1.4s cubic-bezier(.25,.9,.3,1)}
-#card .col svg{width:100%;max-width:calc(var(--u)*5);height:auto;max-height:calc(100% - var(--u)*.6);margin:calc(var(--u)*.3) auto 0}
+#card .col svg{position:relative;left:50%;transform:translateX(-50%);width:calc(100% + var(--u)*.75);max-width:calc(var(--u)*5);height:auto;max-height:calc(100% - var(--u)*.2);margin-top:calc(var(--u)*.1)}
 .ring{transition:opacity .35s,transform .35s;transform-origin:0 0}
 .ring.off{opacity:0;transform:scale(1.06)}
 .mark{transition:transform 1.4s cubic-bezier(.25,.9,.3,1)}
