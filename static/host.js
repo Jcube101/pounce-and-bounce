@@ -4,7 +4,7 @@ function say(m) { const e = $("#msg"); e.textContent = m; e.hidden = false; clea
 const T = id => S.teams.find(t => t.id === id) || { name: "Team", color: "#ccc" };
 async function act(a, body = {}) {
   if (busy) return; busy = true;
-  try { await post("/api/host", { a, step: S.step, ...body }, key); } catch (e) { say(e.message); } finally { busy = false; }
+  try { await post("/api/host", { a, step: S.step, ...body }, key); return true; } catch (e) { say(e.message); } finally { busy = false; }
 }
 const B = (label, a, cls = "go", extra = "") => `<button class="${cls}" data-a="${a}" ${extra}>${esc(label)}</button>`;
 const judge = (list, a) => list.length ? list.map(x => `<div class="row">${pip(T(x.team))}<div class="g"><b>${esc(x.text)}</b><small>${esc(T(x.team).name)}${x.value ? `, locked for ${x.value}` : ""}</small></div><div class="yn"><button class="y ${x.ok ? "on" : ""}" data-a="${a}" data-team="${x.team}" data-ok="1" aria-label="Right" aria-pressed="${!!x.ok}">✓</button><button class="x ${x.ok === false ? "on" : ""}" data-a="${a}" data-team="${x.team}" data-ok="" aria-label="Wrong" aria-pressed="${x.ok === false}">✕</button></div></div>`).join("") : `<p>Nobody sent one.</p>`;
@@ -17,8 +17,8 @@ function view() {
   if (S.phase === "lobby") {
     w = `${esc(S.title)} <small>Lobby</small>`; m = `<h2>${S.teams.length} team${S.teams.length === 1 ? "" : "s"} joined</h2>` + (S.teams.length ? S.teams.map(t => `<div class="row">${pip(t)}<div class="g"><b>${esc(t.name)}</b><small>Team code ${t.code}${t.here ? "" : ", phone not connected"}</small></div>${B("Remove", "remove", "alt", `data-team="${t.id}"`)}</div>`).join("") : `<p>Teams join at ${esc(S.join)}</p>`); m += S.warnings.map(x => `<p class="off">${esc(x)}</p>`).join(""); f = B("Start the quiz", "next");
   } else if (S.phase === "intro") { w = `Round ${r.n}: ${r.title}`; m = `<h2>${esc(r.title)}</h2><p>${esc(r.blurb)}</p><ul>${r.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; f = B("Start round", "next"); }
-  else if (S.phase === "scores") { w = `After round ${r.n}`; m = scores(); f = B("Next round", "next"); }
-  else if (S.phase === "final") { w = "Final scores"; m = scores(); }
+  else if (S.phase === "scores") { w = `After round ${r.n}`; m = scores(true); f = B("Next round", "next"); }
+  else if (S.phase === "final") { w = "Final scores"; m = scores(true); }
   else {
     w = `${r.title} <small>${p.n} of ${p.of}</small>`;
     if (r.type === "theme") {
@@ -55,10 +55,10 @@ function view() {
   $("footer>div").innerHTML = f + `<div class="two">${B("Undo last step", "undo", "alt", S.can_undo ? "" : "disabled")}${B(S.board ? "Hide scoreboard" : "Show scoreboard", "board", "alt" + (S.board ? " on" : ""), S.phase === "lobby" ? "disabled" : "")}</div>`;
   if (sheet) tools();
 }
-const scores = () => S.teams.map(t => `<div class="row">${pip(t)}<div class="g">${esc(t.name)}</div><span class="n">${num(t.score)}</span></div>`).join("");
+const scores = ranked => (ranked ? [...S.teams].sort((a, b) => b.score - a.score) : S.teams).map(t => `<div class="row">${pip(t)}<div class="g">${esc(t.name)}</div><span class="n">${num(t.score)}</span></div>`).join("");
 function tools() {
   const foc = document.activeElement && document.activeElement.dataset.c;
-  $("#sheet>div").innerHTML = `<button class="go" id="close">Back to the game</button><h2>Adjust scores</h2>${S.teams.map(t => `<div><div class="row" style="border:0">${pip(t)}<div class="g"><b>${esc(t.name)}</b><small>Team code ${t.code}</small></div><span class="n">${num(t.score)}</span></div><div style="display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;gap:6px">${B("+10", "adjust", "alt", `data-team="${t.id}" data-pts="10"`)}${B("−5", "adjust", "alt", `data-team="${t.id}" data-pts="-5"`)}<input data-c="${t.id}" inputmode="text" placeholder="e.g. -20" aria-label="Custom points for ${esc(t.name)}" value="${esc(custom[t.id] || "")}">${B("Apply", "custom", "alt", `data-team="${t.id}"`)}</div></div>`).join("")}
+  $("#sheet>div").innerHTML = `<button class="go" id="close">Back to the game</button><h2>Adjust scores</h2>${S.teams.map(t => `<div><div class="row" style="border:0">${pip(t)}<div class="g"><b>${esc(t.name)}</b><small>Team code ${t.code}</small></div><span class="n">${num(t.score)}</span></div><div style="display:grid;grid-template-columns:1fr 1fr 1.5fr 1.2fr;gap:6px">${B("+10", "adjust", "alt", `data-team="${t.id}" data-pts="10"`)}${B("−5", "adjust", "alt", `data-team="${t.id}" data-pts="-5"`)}<input data-c="${t.id}" inputmode="text" placeholder="e.g. -20" aria-label="Custom points for ${esc(t.name)}" value="${esc(custom[t.id] || "")}">${B("Apply", "custom", "alt", `data-team="${t.id}"`)}</div>${B(arm === "drop" + t.id ? "Tap again to remove" : "Remove team", "drop", "alt warn", `data-team="${t.id}" style="width:100%;margin-top:6px"`)}</div>`).join("")}
   <h2>Recent points</h2>${S.log.length ? S.log.map(l => `<div>${signed(l.pts)} ${esc(T(l.team).name)}, ${esc(l.why)}</div>`).join("") : "<p>None yet.</p>"}
   <h2>Jump to a round</h2><div class="cells">${S.roundlist.map((x, i) => B(arm === "goto" + i ? "Tap again to jump" : `${i + 1}. ${x}`, "goto", "alt", `data-r="${i}"`)).join("")}</div><p>Scores stay as they are. Undo brings you back.</p>
   <h2>Live quiz</h2><div class="cells">${S.quizzes.map(q => B(q.slug === S.slug ? `${q.title} (live)` : arm === "sw" + q.slug ? "Tap again to make it live" : q.title, "switch", "alt" + (q.slug === S.slug ? " on" : ""), `data-slug="${esc(q.slug)}" ${q.slug === S.slug ? "disabled" : ""}`)).join("")}</div><p>Teams join again when you switch. Each quiz keeps its own scores.</p><a class="alt" style="display:grid;place-items:center;color:#000" href="/admin">Add or manage quizzes</a>
@@ -78,6 +78,7 @@ document.addEventListener("click", async e => {
   if (a === "pick") return act("pick", { topic: d.topic, points: +d.points });
   if (a === "adjust") return act("adjust", { team: d.team, pts: +d.pts });
   if (a === "custom") { const v = (custom[d.team] || "").replace("\u2212", "-").trim(); if (!v) return say("Enter the points first"); await act("adjust", { team: d.team, pts: v }); custom[d.team] = ""; return tools(); }
+  if (a === "drop") { if (sure("drop" + d.team) && await act("remove", { team: d.team })) say("Team removed"); return; }
   if (a === "goto") { if (sure("goto" + d.r)) { await act("goto", { r: +d.r }); sheet = false; $("#sheet").hidden = true; } return; }
   if (a === "keep" || a === "wipe") { if (sure(a)) { await act("reset", { keep_teams: a === "keep" }); sheet = false; $("#sheet").hidden = true; say(a === "keep" ? "Scores cleared" : "Everything erased"); } return; }
   if (a === "switch") { if (sure("sw" + d.slug)) { await act("switch", { slug: d.slug }); sheet = false; $("#sheet").hidden = true; } return; }

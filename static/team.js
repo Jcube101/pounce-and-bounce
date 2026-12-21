@@ -1,6 +1,10 @@
 "use strict";
 let S = null, key = store.get("quiz.team"), sig = "", drafts = {}, editing = "", linking = false, sel = null, sent = "", needCode = false;
-let toast;
+let toast, party = null;
+function cheer(won) {                             // one burst of confetti for the winning team
+  if (won && !party) party = confetti(S.teams.map(t => t.color), "burst");
+  if (!won && party) { party(); party = null; }
+}
 function say(m) { const e = $("#msg"); e.textContent = m; e.hidden = false; clearTimeout(toast); toast = setTimeout(() => e.hidden = true, 4000); }
 const main = $("main");
 const T = id => S.teams.find(t => t.id === id) || { name: "Another team", color: "#fff" };
@@ -10,7 +14,7 @@ const move = async (kind, body = {}) => { try { await post("/api/team", { kind, 
 let info = { title: "Quiz", tagline: "", theme: { name: "classic" } };
 function look(x) { useTheme(x.theme); document.title = x.title; $("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }
 async function joinForm(msg) {
-  S = null; try { info = await (await fetch("/api/info", { cache: "no-store" })).json(); } catch {} look(info);
+  cheer(false); S = null; try { info = await (await fetch("/api/info", { cache: "no-store" })).json(); } catch {} look(info);
   sig = ""; $("header").hidden = true; const n = drafts.name || "";
   main.innerHTML = `<div class="logo" style="font-size:${info.title.length < 6 ? 104 : info.title.length < 14 ? 60 : 42}px">${esc(info.title)}</div><p class="lead">One phone per team. Pick a team name.</p>
   <form id="join"><div><label for="name">Team name</label><input id="name" maxlength="22" autocomplete="off" value="${esc(n)}" required></div>
@@ -83,6 +87,7 @@ const place = n => ["", "1st", "2nd", "3rd"][n] || n + "th";
 function draw(force) {
   const h = $("header"), me = S.me; h.hidden = false; h.style.setProperty("--c", me.color);
   h.innerHTML = `${pip(me)}<div class="n">${esc(me.name)}<small>${place(me.rank)} of ${S.teams.length}</small></div><div class="s">${num(me.score)}</div>`;
+  cheer(S.phase === "final" && me.rank === 1);
   const html = body(); if (html === sig && !force) return tickBar();
   const a = document.activeElement, id = a && a.tagName === "INPUT" ? a.id : ""; sig = html; main.innerHTML = html;
   if (id && $("#" + id)) { const i = $("#" + id); i.focus(); i.setSelectionRange && i.setSelectionRange(i.value.length, i.value.length); }

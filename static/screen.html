@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Projector</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Ccircle r='16' fill='%23fff'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3' fill='%23ffd400'/%3E%3C/svg%3E"><link rel="stylesheet" href="/static/common.css"><style>
-:root{--u:min(1vw,1.7778vh)}
+:root{--u0:min(1vw,1.7778vh);--u:var(--u0);--strip:calc(var(--u0)*6.6)}
 body{background:var(--bg);color:var(--ink);height:100vh;overflow:hidden;font-size:calc(var(--u)*1.9)}
 #stage{position:absolute;left:50%;top:50%;width:calc(var(--u)*100);height:calc(var(--u)*56.25);transform:translate(-50%,-50%)}
 #card{position:absolute;right:calc(var(--u)*4);top:calc(var(--u)*7);width:calc(var(--u)*30);height:calc(var(--u)*30);background:#fff;transition:all .7s cubic-bezier(.3,.9,.3,1)}
@@ -10,30 +10,42 @@ body.big #card,#card{transform-origin:center}
 body:not(.big) #card{left:auto}
 .dial,.cols{position:absolute;inset:0;transition:opacity .3s}.hand{transition:none}
 .cols{display:flex;align-items:flex-end;gap:3%;padding:4% 5% 0;border-bottom:calc(var(--u)*.6) solid #000}
-.col{flex:1;background:var(--c);border:calc(var(--u)*.28) solid #000;border-bottom:0;transition:height 1.4s cubic-bezier(.25,.9,.3,1);text-align:center;color:#000;font-size:calc(var(--u)*2.1);padding-top:.25em;line-height:1}
+.col{flex:1;min-width:0;background:var(--c);border:calc(var(--u)*.28) solid #000;border-bottom:0;transition:height 1.4s cubic-bezier(.25,.9,.3,1)}
+#card .col svg{width:100%;max-width:calc(var(--u)*5);height:auto;max-height:calc(100% - var(--u)*.6);margin:calc(var(--u)*.3) auto 0}
 .ring{transition:opacity .35s,transform .35s;transform-origin:0 0}
 .ring.off{opacity:0;transform:scale(1.06)}
 .mark{transition:transform 1.4s cubic-bezier(.25,.9,.3,1)}
-.mark text{font-size:5.4px;font-weight:800;text-anchor:middle}
 .mark.new{animation:hit .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes hit{from{opacity:0;scale:3}}
-#main{position:absolute;left:calc(var(--u)*4);top:calc(var(--u)*4);width:calc(var(--u)*58);height:calc(var(--u)*40);display:flex;flex-direction:column;gap:calc(var(--u)*1.6)}
-body.big #main{left:calc(var(--u)*54);width:calc(var(--u)*42);height:calc(var(--u)*48);justify-content:center}
-body.wide #main{width:calc(var(--u)*92);height:calc(var(--u)*44)}body.wide #card{opacity:0}
+/* #main's box is measured in --u0 so that shrinking its contents (--z) never moves or resizes it. */
+#main{--u:calc(var(--u0)*var(--z,1));font-size:calc(var(--u)*1.9);position:absolute;left:calc(var(--u0)*3.5);top:calc(var(--u0)*1.5);width:calc(var(--u0)*59);bottom:calc(var(--u0)*3.75);padding:calc(var(--u0)*2.5) calc(var(--u0)*.5) calc(var(--u0)*.5);overflow:hidden;display:flex;flex-direction:column;gap:calc(var(--u)*1.6)}
+body.strip #main{bottom:calc(var(--u0)*4 + var(--strip))}
+body.big #main{left:calc(var(--u0)*53.5);width:calc(var(--u0)*43);justify-content:center;justify-content:safe center}
+body.wide #main{width:calc(var(--u0)*93)}body.wide #card{opacity:0}
 .meta{color:var(--soft);font-weight:600;font-size:1.05em;display:flex;gap:1.2em;align-items:center;flex-wrap:wrap}
 .fit{flex:1;min-height:0;overflow:hidden}
 .fit>*{font-weight:600;line-height:1.24;text-wrap:pretty}
+.fit.snug{flex:0 1 auto}
+.intro{display:grid;align-content:start;gap:calc(var(--u)*1.6)}.intro>p{font-size:1.22em}.intro .rules{font-size:1em}
 .ans{font-weight:800;line-height:1.06;font-size:calc(var(--u)*5.4);text-wrap:balance;color:var(--answer)}
 .note{font-size:1.25em}
 .small{font-size:calc(var(--u)*2.15);line-height:1.32;color:var(--soft);font-weight:500}
 #strip{position:absolute;left:calc(var(--u)*4);right:calc(var(--u)*4);bottom:calc(var(--u)*2.6);display:flex;gap:calc(var(--u)*1)}
-.chip{flex:1;min-width:0;display:flex;align-items:center;gap:.5em;padding:0 .6em;height:calc(var(--u)*5.6);background:var(--panel);border-left:calc(var(--u)*.5) solid var(--c);font-size:calc(var(--u)*1.6);font-weight:600}
-.chip b{margin-left:auto;font-weight:800;font-size:1.5em}.chip span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.12;overflow-wrap:anywhere}
+.chip{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.5em;padding:0 .6em;height:var(--strip);background:var(--panel);border-left:calc(var(--u)*.5) solid var(--c);font-size:calc(var(--u)*1.6);font-weight:600}
+.chip b{margin-left:auto;font-weight:800;font-size:1.5em}.chip span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;text-overflow:ellipsis}
+.chip span.cut{display:block;white-space:nowrap}
+/* With many teams each chip is narrow, so the score goes under the name. */
+#strip.tall .chip{flex-direction:column;align-items:stretch;justify-content:center;gap:.1em}#strip.tall .chip b{margin-left:0;line-height:1}
 .chip.in{background:#fff;color:#000}.chip.good{background:var(--good);color:#000}.chip.bad{background:var(--bad);color:#000}.chip.dim{opacity:.45}
 .now{display:inline-flex;align-items:center;gap:.6em;background:var(--c);color:#000;font-weight:800;padding:.4em .7em;font-size:calc(var(--u)*2.6);align-self:flex-start}
 [data-theme=classic] .now{box-shadow:0 0 0 calc(var(--u)*.25) #000}
 table{border-collapse:collapse;width:100%}td{padding:.42em .3em;border-bottom:2px solid var(--panel);font-weight:600;font-size:calc(var(--u)*2.6*var(--k));line-height:1.15}td:first-child{width:3.1em}td:last-child{text-align:right;font-weight:800;font-size:calc(var(--u)*3.3*var(--k))}td .sub{display:block;font-size:.62em;color:var(--soft);font-weight:500}
 h1{font-size:calc(var(--u)*7)}h2{font-size:calc(var(--u)*4.4)}
+.champ p{font-size:calc(var(--u)*2.4);font-weight:600}.champ h1{font-size:calc(var(--u)*6);min-width:0;max-width:100%}.champ.c2 h1{font-size:calc(var(--u)*4.4)}
+.champ.c3{display:flex;flex-wrap:wrap;column-gap:calc(var(--u)*2)}.champ.c3 p{width:100%}.champ.c3 h1{font-size:calc(var(--u)*3)}
+.champ.c3 h1:not(:last-child)::after{content:","}     /* names that share a line must not read as one */
+/* On a winner's colour, every theme's text goes black. */
+body.final{--ink:#000;--soft:#231a00;--panel:rgba(0,0,0,.28);--answer:#000;color:#000}
 .rules{list-style:none;padding:0;font-size:calc(var(--u)*2.7);display:grid;gap:.7em;font-weight:500}
 .rules li{padding-left:1.4em;position:relative}.rules li::before{content:"";position:absolute;left:0;top:.38em;width:.62em;height:.62em;border-radius:50%;background:#000;border:.12em solid #fff}
 .logo{font-size:calc(var(--u)*17);font-weight:800;line-height:.82;letter-spacing:-.045em}
@@ -43,8 +55,8 @@ h1{font-size:calc(var(--u)*7)}h2{font-size:calc(var(--u)*4.4)}
 .grid{display:grid;grid-template-columns:1.9fr 1fr 1fr 1fr;gap:calc(var(--u)*.7);flex:1}
 .grid div{display:grid;place-items:center;font-weight:800;font-size:calc(var(--u)*3)}.grid .t{place-items:center start;font-size:calc(var(--u)*2.5);font-weight:600}.grid .c{background:#fff;color:#000}.grid .c.used,.grid .c.none{background:var(--panel);color:transparent}
 .five{display:flex;gap:.5em;flex-wrap:wrap}.five span{background:#fff;color:#000;font-weight:800;padding:.25em .55em;font-size:calc(var(--u)*2.6)}
-body.lobby #card{width:calc(var(--u)*46);height:calc(var(--u)*46);top:calc(var(--u)*5)}body.lobby #main{width:calc(var(--u)*43);height:calc(var(--u)*47);top:calc(var(--u)*5)}
-body.big h2{font-size:calc(var(--u)*3.6)}body.big .ans{font-size:calc(var(--u)*4.4)}body.big #main{gap:calc(var(--u)*1)}body.wide #main{height:calc(var(--u)*41.5)}
+body.lobby #card{width:calc(var(--u)*46);height:calc(var(--u)*46);top:calc(var(--u)*5)}body.lobby #main{width:calc(var(--u0)*44);top:calc(var(--u0)*2.5)}
+body.big h2{font-size:calc(var(--u)*3.6)}body.big .ans{font-size:calc(var(--u)*4.4)}body.big #main{gap:calc(var(--u)*1)}
 body:not(.lobby) #full{display:none}
 #off{position:absolute;top:0;left:0;right:0;background:var(--bad);color:#000;font-weight:600;text-align:center;padding:.3em}
 #pin{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;gap:1em;z-index:5;text-align:center;font-size:20px}#pin input{font-size:32px;padding:.4em;width:8em;text-align:center;border:0;color:#000;background:#fff}#pin button{padding:.7em;background:var(--accent);border:0;font-weight:800;color:var(--accent-ink)}

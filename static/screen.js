@@ -1,8 +1,8 @@
 "use strict";
-let S = null, key = store.get("quiz.host"), lastHTML = "", pic = null;
+let S = null, key = store.get("quiz.host"), lastHTML = "", pic = null, party = null;
 const T = id => S.teams.find(t => t.id === id) || { name: "Team", color: "#fff", id };
-const order = [];                                   // stable angle per team
-const angleOf = id => { let i = order.indexOf(id); if (i < 0) i = order.push(id) - 1; return i * 137.5 + 25; };
+const angleOf = id => S.teams.findIndex(t => t.id === id) * 137.5 + 25;      // by join order
+const ladder = () => [...S.teams].sort((a, b) => b.score - a.score);          // only the scoreboards rank
 
 const scoreMarks = () => {
   const top = Math.max(100, ...S.teams.map(t => t.score * 1.05));
@@ -10,38 +10,67 @@ const scoreMarks = () => {
 };
 const rings = (f, l) => theme.clock(f, l);
 function show(html) {
-  if (html === lastHTML) return; lastHTML = html; $("#main").innerHTML = html; pic = null; fit();
+  if (html === lastHTML) return; lastHTML = html; $("#main").innerHTML = html; pic = null;
 }
+/* Nothing in #main may spill past it, and #main stops short of the team bar. Long text blocks (.fit)
+   shrink first; if that isn't enough, everything in #main shrinks together (--z). */
 function fit() {
-  document.querySelectorAll(".fit").forEach(b => {
-    const p = b.firstElementChild, u = $("#stage").clientWidth / 100; let f = 4.3;
-    if (!b.clientHeight) return;
-    do { p.style.fontSize = f * u + "px"; f -= .1; } while (p.scrollHeight > b.clientHeight && f > 1.4);
-  });
+  const main = $("#main"), u = $("#stage").clientWidth / 100, boxes = [...main.querySelectorAll(".fit")];
+  const spills = (el, box = el) => el.scrollHeight > box.clientHeight + 1 || el.scrollWidth > box.clientWidth + 1;
+  for (let z = 1; z > .35; z -= .04) {
+    main.style.setProperty("--z", z);
+    for (const h of main.querySelectorAll(".champ h1")) {          // a long one-word winner shrinks on its own
+      h.style.fontSize = ""; let px = parseFloat(getComputedStyle(h).fontSize);
+      while (h.scrollWidth > h.clientWidth + 1 && px > 2.4 * z * u) h.style.fontSize = (px -= u * .1) + "px";
+    }
+    for (const box of boxes) {
+      const el = box.firstElementChild; let f = +box.dataset.max || 4.3;
+      do { el.style.fontSize = f * z * u + "px"; f -= .1; } while (spills(el, box) && f > 1.4);
+    }
+    if (!spills(main) && !boxes.some(box => spills(box.firstElementChild, box))) break;
+  }
+  fitNames(u);
+}
+/* Team bar names break only between words. One that doesn't fit shrinks, then ends in an ellipsis. */
+function fitNames(u) {
+  for (const el of document.querySelectorAll("#strip:not([hidden]) .chip span")) {
+    el.classList.remove("cut"); let f = 1.6;
+    const over = () => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 2;
+    do { el.style.fontSize = f * u + "px"; f -= .05; } while (over() && f > 1.1);
+    el.classList.toggle("cut", over());
+  }
+}
+/* The winners' colours flood the screen (one band each) and confetti falls, once, on reaching the final. */
+function celebrate(winners) {
+  const on = !!winners && winners.length > 0, n = on && winners.length;
+  document.body.classList.toggle("final", on);
+  document.body.style.background = on ? `linear-gradient(90deg, ${winners.map((t, i) => `${t.color} ${i * 100 / n}% ${(i + 1) * 100 / n}%`).join(", ")})` : "";
+  if (on && !party) party = confetti(S.teams.map(t => t.color), "rain");
+  if (!on && party) { party(); party = null; }
 }
 const now = (t, words) => `<div class="now" style="--c:${t.color}">${esc(words.replace("%", t.name))}</div>`;
 const Q = p => `<div class="fit"><p>${esc(p.q)}</p></div>`;
-const reveal = p => `<div class="ans">${esc(p.answer)}</div>${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}${p.q ? `<p class="small">${esc(p.q)}</p>` : ""}`;
+const reveal = p => `<div class="ans">${esc(p.answer)}</div>${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}${p.q ? `<div class="fit snug" data-max="2.15"><p class="small">${esc(p.q)}</p></div>` : ""}`;
 const table = rows => `<table style="--k:${Math.min(1, (rows[0] && rows[0].sub ? 5 : 6.4) / rows.length)}">${rows.map(r => `<tr><td>${pip(r.t)}</td><td>${esc(r.t.name)}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ""}</td><td>${r.v}</td></tr>`).join("")}</table>`;
 
 function strip(cls = () => "") {
-  $("#strip").innerHTML = S.teams.slice().sort((a, b) => a.name.localeCompare(b.name)).map(t => `<div class="chip ${cls(t.id)}" style="--c:${t.color}"><span>${esc(t.name)}</span><b>${num(t.score)}</b></div>`).join("");
+  $("#strip").classList.toggle("tall", S.teams.length > 4);
+  $("#strip").innerHTML = S.teams.map(t => `<div class="chip ${cls(t.id)}" style="--c:${t.color}"><span>${esc(t.name)}</span><b>${num(t.score)}</b></div>`).join("");
 }
-const board = title => { show(`<h2>${esc(title)}</h2>${table(S.teams.map(t => ({ t, v: num(t.score) })))}`); };
+const standings = () => table(ladder().map(t => ({ t, v: num(t.score) })));
 
 function draw() {
-  const p = S.play, r = S.round, b = document.body; let big = false, wide = false, m = [], cls, stripOn = true;
-  S.teams.slice().sort((a, b) => a.id < b.id ? -1 : 1).forEach(t => angleOf(t.id));
+  const p = S.play, r = S.round, b = document.body; let big = false, wide = false, m = [], cls, stripOn = true, winners = null;
   const head = r && p ? `<div class="meta"><span>${esc(r.title)}</span><span>${p.n} of ${p.of}</span>` : "";
   if (S.phase === "lobby") {
     m = S.teams.map(t => ({ key: t.id, t, a: angleOf(t.id), v: .15 })); stripOn = false;
     show(`<div class="logo" style="font-size:calc(var(--u)*${S.title.length < 6 ? 17 : S.title.length < 13 ? 9.5 : S.title.length < 26 ? 7 : 5})">${esc(S.title)}</div><p style="font-size:1.6em">${esc(S.tagline)}</p><div class="join"><img alt="QR code to join" src="/api/qr?u=${encodeURIComponent(S.join)}"><p>One phone per team<strong>${esc(S.join.replace(/^https?:\/\//, ""))}</strong>${S.teams.length ? `${S.teams.length} team${S.teams.length > 1 ? "s" : ""} ${theme.words.joined}` : "Waiting for the first team"}</p></div>`);
-  } else if (S.board || S.phase === "scores") { big = true; stripOn = false; m = scoreMarks(); board(S.phase === "scores" ? `After ${r.title}` : "Scores"); }
-  else if (S.phase === "final") {
-    big = true; stripOn = false; m = scoreMarks(); const w = S.teams.filter(t => t.rank === 1);
-    board(w.length > 1 ? `${w.map(t => t.name).join(" and ")} share it` : w.length ? `${w[0].name} wins` : "The end");
-  } else if (S.phase === "intro") {
-    m = scoreMarks(); show(`<div class="meta">Round ${r.n} of ${S.rounds}</div><h1>${esc(r.title)}</h1><p style="font-size:1.75em;font-weight:600">${esc(r.blurb)}</p><ul class="rules">${r.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
+  } else if (S.phase === "final") {
+    big = true; stripOn = false; m = scoreMarks(); winners = S.teams.filter(t => t.rank === 1);
+    show(`<div class="champ c${Math.min(3, winners.length)}"><p>${winners.length > 1 ? "Joint winners" : "Winner"}</p>${winners.map(t => `<h1>${esc(t.name)}</h1>`).join("")}</div>${standings()}`);
+  } else if (S.board || S.phase === "scores") { big = true; stripOn = false; m = scoreMarks(); show(`<h2>${esc(S.phase === "scores" ? `After ${r.title}` : "Scores")}</h2>${standings()}`); }
+  else if (S.phase === "intro") {
+    m = scoreMarks(); show(`<div class="meta">Round ${r.n} of ${S.rounds}</div><h1>${esc(r.title)}</h1><div class="fit" data-max="2.7"><div class="intro"><p>${esc(r.blurb)}</p><ul class="rules">${r.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`);
   } else if (r.type === "theme") {
     const link = p.link_value ? `<span>Hidden link: ${p.link_value} points if you lock it now</span>` : "";
     if (p.stage === "open") { show(head + link + "</div>" + Q(p)); cls = i => p.answered.includes(i) ? "in" : ""; }
@@ -83,7 +112,8 @@ function draw() {
       else show(`<h2>${p.shown ? "Closing in" : theme.words.shots}</h2>` + (rows.length ? table(rows) : `<p style="font-size:1.6em">Furthest first.</p>`));
     }
   }
-  b.classList.toggle("big", big); b.classList.toggle("wide", wide); b.classList.toggle("lobby", S.phase === "lobby"); theme.place(m.length || !theme.idleScores || S.phase === "lobby" || big ? m : scoreMarks()); $("#strip").hidden = !stripOn; if (stripOn) strip(cls); fit(); clock();
+  b.classList.toggle("big", big); b.classList.toggle("wide", wide); b.classList.toggle("lobby", S.phase === "lobby"); b.classList.toggle("strip", stripOn);
+  theme.place(m.length || !theme.idleScores || S.phase === "lobby" || big ? m : scoreMarks()); $("#strip").hidden = !stripOn; if (stripOn) strip(cls); celebrate(winners); fit(); clock();
 }
 
 /* Picture reveal */
@@ -114,7 +144,7 @@ function clock() {
 }
 (function loop() { clock(); requestAnimationFrame(loop); })();
 addEventListener("resize", () => S && fit());
-document.fonts && document.fonts.ready.then(() => fit());
+if (document.fonts) { document.fonts.ready.then(() => S && fit()); document.fonts.addEventListener("loadingdone", () => S && fit()); }
 
 function start() {
   $("#pin").hidden = true;

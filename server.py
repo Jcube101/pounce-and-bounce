@@ -166,11 +166,12 @@ class Game:
     def score(self, tid):
         return sum(e["pts"] for e in self.g["log"] if e["team"] == tid)
 
-    def ranked(self):
+    def standings(self):
+        """Every team in join order, each with its score and rank. Screens sort only where ranking matters."""
         rows = [{"id": t["id"], "name": t["name"], "color": t["color"], "score": self.score(t["id"])} for t in self.s["teams"]]
-        rows.sort(key=lambda r: -r["score"])
-        for i, r in enumerate(rows):
-            r["rank"] = i + 1 if i == 0 or r["score"] != rows[i - 1]["score"] else rows[i - 1]["rank"]
+        ladder = sorted((r["score"] for r in rows), reverse=True)
+        for r in rows:
+            r["rank"] = ladder.index(r["score"]) + 1
         return rows
 
     def award(self, tid, pts, why):
@@ -322,32 +323,135 @@ class Game:
         if t == "theme":
             g["sub"] = {"stage": "open", "answers": {}, "marks": {}}
         elif t == "pounce":
-            g["sub"] = {"stage": "open", "direct": ids[g["q"] % len(ids)], "pounces": {}, "marks": {}, "passed": [], "won": None}
+            last = self.sub.get("direct")    # follow on from the last direct team, so a removal skips nobody
+            direct = ids[(ids.index(last) + 1) % len(ids)] if last in ids else ids[g["q"] % len(ids)]
+            g["sub"] = {"stage": "open", "direct": direct, "pounces": {}, "marks": {}, "passed": [], "won": None}
         elif t == "rapid":
             g["sub"] = {"stage": "ready", "elapsed": 0.0, "out": [], "buzzes": [], "won": None}
         elif t == "shot":
-            order = self.sub.get("order") or [x["id"] for x in reversed(self.ranked())]
+            lowest_first = reversed(sorted(self.standings(), key=lambda x: -x["score"]))
+            order = self.sub.get("order") or [x["id"] for x in lowest_first]
             g["sub"] = {"stage": "board", "order": order, "pick": None, "result": None}
         elif t == "last":
             g["sub"] = {"stage": "wager", "wagers": {}, "guesses": {}, "shown": 0}
 
+    def turns(self):
+        """How many questions this round has. On the topic board, how many turns."""
+        n = len(self.rnd["questions"])
+        if self.rnd["type"] != "shot":
+            return n
+        # Every finished turn used a question, including turns of teams removed since.
+        spent = len(self.g["used"]) - (self.sub.get("stage") in ("asking", "revealed"))
+        return min(len(self.sub.get("order", [])), self.g["q"] + n - spent)
+
+    def end_round(self):
+        self.g["phase"] = "final" if self.g["r"] + 1 >= len(self.data["rounds"]) else "scores"
+        self.g["sub"] = {}
+
     def next_question(self):
-        g = self.g
-        turns = len(self.sub["order"]) if self.rnd["type"] == "shot" else len(self.rnd["questions"])
-        if self.rnd["type"] == "shot":
-            turns = min(turns, len(self.rnd["questions"]))
-        if g["q"] + 1 < turns:
-            g["q"] += 1
+        if self.g["q"] + 1 < self.turns():
+            self.g["q"] += 1
             self.enter_question()
         else:
-            g["phase"] = "final" if g["r"] + 1 >= len(self.data["rounds"]) else "scores"
-            g["sub"] = {}
+            self.end_round()
 
     def last_question(self):
-        n = len(self.rnd["questions"])
-        if self.rnd["type"] == "shot":
-            n = min(n, len(self.sub.get("order", [])))
-        return self.g["q"] + 1 >= n
+        return self.g["q"] + 1 >= self.turns()
+
+    # ---------- removing a team ----------
+    def remove(self, tid):
+        """Take a team out in any phase: its points go, its key stops working and the live question is tidied."""
+        self.team(tid)
+        g = self.g
+        before = [t["id"] for t in self.s["teams"]]
+        live = g["phase"] == "play"
+        answering = live and self.rnd["type"] == "pounce" and self.sub["stage"] == "bounce" and self.bounce_team() == tid
+        shot_shown = (live and self.rnd["type"] == "last" and self.sub["stage"] == "shots"
+                      and tid in [x["team"] for x in self.shots()[:self.sub["shown"]]])
+        self.s["teams"] = [t for t in self.s["teams"] if t["id"] != tid]
+        g["log"] = [e for e in g["log"] if e["team"] != tid]
+        g.get("links", {}).pop(tid, None)
+        self.seen.pop(tid, None)
+        self.history = []                      # undo must not bring the team back
+        if not self.s["teams"]:
+            g.update(phase="lobby", r=0, q=0, sub={}, used=[], links={})
+            self.s["board"] = False
+        elif live:
+            s, typ, st = self.sub, self.rnd["type"], self.sub["stage"]
+            if typ == "theme":
+                s["answers"].pop(tid, None)
+                s["marks"].pop(tid, None)
+            elif typ == "pounce":
+                self.remove_pouncer(tid, before, answering)
+            elif typ == "rapid":
+                self.remove_buzzer(tid)
+            elif typ == "shot" and tid in s["order"]:
+                self.remove_picker(tid)
+            elif typ == "last":
+                s["wagers"].pop(tid, None)
+                s["guesses"].pop(tid, None)
+                s.get("delta", {}).pop(tid, None)
+                if tid in s.get("winners", []):
+                    s["winners"].remove(tid)
+                if shot_shown:
+                    s["shown"] -= 1
+
+    def remove_pouncer(self, tid, before, answering):
+        s, st = self.sub, self.sub["stage"]
+        if s["direct"] == tid:
+            # While the question is live it passes to the next team. Once the bounce is over, step
+            # back instead, so that the next question still goes to the team after this one.
+            step = 1 if st in ("open", "bounce") else -1
+            s["direct"] = before[(before.index(tid) + step) % len(before)]
+            if st == "open":
+                s["pounces"].pop(s["direct"], None)      # it now answers out loud, not by pounce
+        s["pounces"].pop(tid, None)
+        s["marks"].pop(tid, None)
+        if tid in s["passed"]:
+            s["passed"].remove(tid)
+        if s["won"] == tid:
+            s["won"] = None
+        if st == "bounce":
+            if answering:
+                self.stop_timer()
+            if self.bounce_team() is None:
+                self.end_bounce()
+        elif st == "judge" and not s["pounces"]:
+            self.settle_pounce()
+
+    def remove_buzzer(self, tid):
+        s, st = self.sub, self.sub["stage"]
+        had_buzzer = st == "buzzed" and s["buzzes"][0]["team"] == tid
+        s["buzzes"] = [b for b in s["buzzes"] if b["team"] != tid]
+        if tid in s["out"]:
+            s["out"].remove(tid)
+        if s["won"] == tid:
+            s["won"] = None
+        if had_buzzer:
+            self.stop_timer()
+            if s["buzzes"]:
+                lag = s["buzzes"][0]["ms"]
+                for b in s["buzzes"]:
+                    b["ms"] -= lag
+                self.start_timer(self.rnd.get("answer_seconds", 10))
+            else:
+                s.update(stage="running", since=time.time())
+        if s["stage"] == "running" and all(t["id"] in s["out"] for t in self.s["teams"]):
+            s["stage"] = "revealed"
+
+    def remove_picker(self, tid):
+        g, s = self.g, self.sub
+        k = s["order"].index(tid)
+        s["order"].remove(tid)
+        if k < g["q"]:
+            g["q"] -= 1
+        elif k == g["q"]:
+            self.stop_timer()
+            if s["stage"] == "asking":
+                g["used"].remove(s["pick"])              # never answered, so it goes back on the board
+            s.update(stage="board", pick=None, result=None)
+            if g["q"] >= self.turns():
+                self.end_round()
 
     def bounce_team(self):
         s = self.sub
@@ -407,10 +511,8 @@ class Game:
             self.team(p.get("team"))["name"] = name
             return self.commit()
         if a == "remove":
-            if g["phase"] != "lobby":
-                raise Bad("Teams can only be removed in the lobby")
-            self.team(p.get("team"))
-            self.s["teams"] = [t for t in self.s["teams"] if t["id"] != p["team"]]
+            self.remove(p.get("team"))
+            self.s["step"] += 1                # taps made before the removal no longer apply
             return self.commit()
 
         if p.get("step") is not None and p["step"] != self.s["step"]:
@@ -669,7 +771,7 @@ class Game:
     def view(self, role, tid=None):
         g, s = self.g, self.sub
         v = {"v": self.s["v"], "step": self.s["step"], "phase": g["phase"], "title": self.data["title"], "tagline": self.data.get("tagline", ""), "theme": self.data["theme"],
-             "teams": self.ranked(), "rounds": len(self.data["rounds"]), "board": self.s["board"]}
+             "teams": self.standings(), "rounds": len(self.data["rounds"]), "board": self.s["board"]}
         if g["phase"] != "lobby":
             r = self.rnd
             v["round"] = {"n": g["r"] + 1, "title": r["title"], "type": r["type"], "blurb": r.get("blurb", ""), "rules": r.get("rules", [])}
@@ -707,8 +809,8 @@ class Game:
         g, s, r = self.g, self.sub, self.rnd
         t, st, host, team = r["type"], s["stage"], role == "host", role == "team"
         q = r["questions"][s["pick"]] if t == "shot" and s["pick"] is not None else (None if t == "shot" else self.qn)
-        total = min(len(s["order"]), len(r["questions"])) if t == "shot" else len(r["questions"])
-        p = {"stage": st, "n": g["q"] + 1, "of": total}
+        p = {"stage": st, "n": g["q"] + 1, "of": self.turns()}
+        joined = lambda d: [(x["id"], d[x["id"]]) for x in self.s["teams"] if x["id"] in d]   # join order, not arrival
         shown = st in ("revealed", "link", "linkjudge", "linkdone")
         # Question text goes to the projector and host only: nothing to copy on a team phone.
         if q and not team:
@@ -735,12 +837,12 @@ class Game:
             if host:
                 p["link"] = r.get("link")
                 p["last"] = self.last_question()
-                p["marks"] = [{"team": i, "text": x, "ok": s["marks"].get(i)} for i, x in s["answers"].items()]
-                p["links"] = [dict(l, team=i) for i, l in g["links"].items()]
+                p["marks"] = [{"team": i, "text": x, "ok": s["marks"].get(i)} for i, x in joined(s["answers"])]
+                p["links"] = [dict(l, team=i) for i, l in joined(g["links"])]
             elif shown:
                 p["results"] = {i: bool(s["marks"].get(i)) for i in s["answers"]}
                 if st == "linkdone":
-                    p["links"] = [dict(l, team=i) for i, l in g["links"].items()]
+                    p["links"] = [dict(l, team=i) for i, l in joined(g["links"])]
             if team:
                 p["mine"] = s["answers"].get(tid)
                 p["my_link"] = (g["links"].get(tid) or {}).get("text")
@@ -757,7 +859,7 @@ class Game:
             p["passed"] = s["passed"]
             p["won"] = s["won"]
             if host or st == "revealed":
-                p["pounces"] = [{"team": i, "text": x, "ok": s["marks"].get(i)} for i, x in s["pounces"].items()]
+                p["pounces"] = [{"team": i, "text": x, "ok": s["marks"].get(i)} for i, x in joined(s["pounces"])]
             if team:
                 p["mine"] = s["pounces"].get(tid)
                 p["pounces"] = [x for x in p.get("pounces", []) if x["team"] == tid]
