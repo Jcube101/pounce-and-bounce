@@ -1011,7 +1011,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def route_get(self):
         u = urlparse(self.path)
-        path, qs = unquote(u.path), parse_qs(u.query)
+        # Route on the path as sent: a proxy login on /admin doesn't read %2F as a slash. Only file names are decoded.
+        path, qs = u.path, parse_qs(u.query)
         if path in self.PAGES:
             return self.send(200, (ROOT / "static" / self.PAGES[path]).read_bytes(), "text/html; charset=utf-8")
         if path == "/health":
@@ -1035,11 +1036,11 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/qr"):
             return self.send(200, qr_svg(self.join_url()), "image/svg+xml")
         if path.startswith("/static/"):
-            return self.file(ROOT / "static", path[8:], "public, max-age=604800" if "/fonts/" in path else "no-cache")
+            return self.file(ROOT / "static", unquote(path[8:]), "public, max-age=604800" if "/fonts/" in path else "no-cache")
         if path.startswith("/media/"):
             if not self.is_host(qs.get("k", [""])[0]):
                 return self.send(403, {"error": "Host only"})
-            return self.file(self.lib.game.folder / "media", path[7:], "private, no-cache", (("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox"),))
+            return self.file(self.lib.game.folder / "media", unquote(path[7:]), "private, no-cache", (("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox"),))
         self.send(404, {"error": "Not found"})
 
     def file(self, base, rel, cache, extra=()):
