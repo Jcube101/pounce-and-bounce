@@ -28,8 +28,9 @@ function blobPath(seed, r) {
 }
 /* The blob with the team's initials, as SVG shapes centred on 0,0. "ring" adds a white line for dark backgrounds. */
 function avatar(t, r, ring) {
-  const d = blobPath(t.id || t.name, r);
-  return `<path d="${d}" fill="${t.color}" stroke="#000" stroke-width="${r * (ring ? .36 : .16)}" stroke-linejoin="round"/>${ring ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="${r * .15}"/>` : ""}<text y="${r * .37}" text-anchor="middle" font-size="${r * 1.04}" font-weight="800" fill="#000">${esc(initials(t.name))}</text>`;
+  const d = blobPath(t.id || t.name, r), ini = initials(t.name), size = r * (ring ? 1.04 : 1.2);
+  const wide = [...ini].reduce((w, c) => w + ("MW".includes(c) ? .95 : c === "I" ? .35 : .68), 0) * size > r * 1.8;
+  return `<path d="${d}" fill="${t.color}" stroke="#000" stroke-width="${r * (ring ? .36 : .16)}" stroke-linejoin="round"/>${ring ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="${r * .15}"/>` : ""}<text y="${size * .36}" text-anchor="middle" font-size="${size}"${wide ? ` textLength="${r * 1.8}" lengthAdjust="spacingAndGlyphs"` : ""} font-weight="800" fill="#000">${esc(ini)}</text>`;
 }
 const pip = t => `<svg class="pip" viewBox="-14.5 -14.5 29 29" aria-hidden="true">${avatar(t, 12)}</svg>`;
 

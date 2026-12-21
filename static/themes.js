@@ -55,9 +55,9 @@ const THEMES = {
       for (const [k, el] of this.cols) if (!keep.has(k)) { el.remove(); this.cols.delete(k); }
       items.forEach((m, i) => {
         let el = this.cols.get(m.key);
-        if (!el) { el = document.createElement("div"); el.className = "col"; el.style.setProperty("--c", m.t.color); el.innerHTML = `<svg viewBox="-14.5 -14.5 29 29" aria-hidden="true">${avatar(m.t, 12)}</svg>`; el.style.height = "14%"; box.append(el); this.cols.set(m.key, el); el.offsetHeight; }
+        if (!el) { el = document.createElement("div"); el.className = "col"; el.style.setProperty("--c", m.t.color); el.innerHTML = `<svg viewBox="-14.5 -14.5 29 29" aria-hidden="true">${avatar(m.t, 12)}</svg>`; el.style.height = "17%"; box.append(el); this.cols.set(m.key, el); el.offsetHeight; }
         if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);      // columns stand in the order given
-        el.style.height = 14 + 82 * Math.max(0, Math.min(1, m.v)) + "%";
+        el.style.height = 17 + 79 * Math.max(0, Math.min(1, m.v)) + "%";
       });
     },
     clock(frac, label) {
