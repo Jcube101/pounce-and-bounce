@@ -1,5 +1,7 @@
 # Quiz format
 
+A quiz is a `quiz.json` plus the pictures it names, kept in a `media` folder.
+
     {
       "title": "Friends Night",
       "tagline": "Shown under the title.",
@@ -7,9 +9,9 @@
       "rounds": [ ... ]
     }
 
-`theme.name` is `classic` (columns) or `target` (shooting target). `colors` is optional: `bg`, `panel`, `ink`, `soft`, `accent`, `accent-ink`, `answer`.
+`title` and a list of `rounds` are required. `tagline` is optional. `theme` is optional: `theme.name` is `classic` (columns, the default) or `target` (shooting target). `colors` is optional: `bg`, `panel`, `ink`, `soft`, `accent`, `accent-ink`, `answer`. Each must be `#` and six hex digits, such as `#1b3be0`.
 
-Every round has `type`, `title`, `blurb`, `rules` (a list of lines) and `questions`. Every question has `answer` and may have `note`, shown with the answer. `accept` lists spellings to mark right automatically; the host always confirms before points are given.
+Every round needs `type`, `title` and `questions`. `blurb` and `rules` (a list of lines) are optional and shown on the round's intro. Every question needs `answer`, and `q` (the question text) unless the round is `rapid`. It may have `note`, shown with the answer. `accept` is a list of spellings to mark right automatically; the host always confirms before points are given.
 
 | `type` | What happens | Settings |
 |---|---|---|
@@ -19,7 +21,7 @@ Every round has `type`, `title`, `blurb`, `rules` (a list of lines) and `questio
 | `shot` | Each team picks a topic and a value; wrong loses it | `seconds`, `topics`, `levels` |
 | `last` | Teams wager, then guess a number; closest wins | `seconds`, `min_cap` (smallest wager limit) |
 
-- `rapid` questions need `image` (a file name), `effect` (`blur`, `zoom` or `pixel`) and, for zoom, `focus` as `[% across, % down]`.
-- `shot` questions need `topic` and `points` that are on the board. Each square is used once.
-- `last` has exactly one question. Its `answer` is a plain number and `topic` is shown before the wager.
+- `rapid` questions need `image`: a file name in `media`, with no folder in it. The file must exist. `effect` is `blur` (the default), `zoom` or `pixel`. For zoom, `focus` is `[% across, % down]` and defaults to `[50, 50]`.
+- `shot` needs `topics` and `levels`, both lists. Its questions need a `topic` and `points` that are on the board. Each square is used once.
+- `last` has exactly one question. Its `answer` is a plain number, with no quotes or commas, and `topic` is shown before the wager.
 - `pounce` and `shot` need at least one question per team, or some teams miss a turn. The host page warns you.
