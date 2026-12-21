@@ -1,0 +1,16 @@
+@font-face{font-family:Fira;font-weight:500;src:url(/static/fonts/fira-Medium.woff) format("woff");font-display:block}
+@font-face{font-family:Fira;font-weight:600;src:url(/static/fonts/fira-SemiBold.woff) format("woff");font-display:block}
+@font-face{font-family:Fira;font-weight:800;src:url(/static/fonts/fira-ExtraBold.woff) format("woff");font-display:block}
+:root{--bg:#ffc53d;--panel:#f0ad12;--ink:#000;--soft:#3d2c00;--accent:#000;--accent-ink:#fff;--answer:#000;--good:#1fbf75;--bad:#ff4b3e}
+:root[data-theme=target]{--bg:#1b3be0;--panel:#1229ac;--ink:#fff;--soft:#c9d3ff;--accent:#ffd400;--accent-ink:#000;--answer:#ffd400}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Fira,"Trebuchet MS",sans-serif;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.35}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+h1,h2,h3{font-weight:800;line-height:1.05;text-wrap:balance}
+.pip{display:inline-grid;place-items:center;border-radius:50%;background:var(--c);color:#000;font-weight:800;border:.12em solid #fff;box-shadow:0 0 0 .08em #000;width:2.1em;height:2.1em;font-size:.72em;flex:none;line-height:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

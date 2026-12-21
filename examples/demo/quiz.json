@@ -1,0 +1,294 @@
+{
+  "title": "Test Quiz",
+  "tagline": "A practice run. Nothing here counts.",
+  "theme": {
+    "name": "classic"
+  },
+  "rounds": [
+    {
+      "type": "theme",
+      "title": "Common Thread",
+      "blurb": "Five answers share one secret link.",
+      "rules": [
+        "Every team writes every answer: +10",
+        "Lock in the link once, any time after question 2",
+        "The earlier you lock it, the more it pays. Wrong costs 10"
+      ],
+      "seconds": 30,
+      "right": 10,
+      "link": "Planets",
+      "link_accept": [
+        "planets",
+        "planet",
+        "solar system"
+      ],
+      "link_points": {
+        "2": 30,
+        "3": 20,
+        "4": 10,
+        "5": 10
+      },
+      "link_wrong": -10,
+      "questions": [
+        {
+          "q": "Which metal is liquid at room temperature and was used in old thermometers?",
+          "answer": "Mercury",
+          "accept": [
+            "mercury",
+            "quicksilver"
+          ]
+        },
+        {
+          "q": "Which Williams sister won five Wimbledon singles titles?",
+          "answer": "Venus",
+          "accept": [
+            "venus",
+            "venus williams"
+          ],
+          "note": "Serena won seven."
+        },
+        {
+          "q": "Which company makes Snickers and Twix?",
+          "answer": "Mars",
+          "accept": [
+            "mars"
+          ]
+        },
+        {
+          "q": "Which games console did Sega launch in Japan in 1994?",
+          "answer": "Saturn",
+          "accept": [
+            "saturn",
+            "sega saturn"
+          ]
+        },
+        {
+          "q": "Which Roman god of the sea carries a trident?",
+          "answer": "Neptune",
+          "accept": [
+            "neptune"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pounce",
+      "title": "Pounce & Bounce",
+      "blurb": "One team gets it direct. Everyone else decides whether to pounce.",
+      "rules": [
+        "Pounce on your phone before time runs out: +10 or -5",
+        "If the direct team misses, it bounces to the next: +10, no penalty",
+        "Pounced? You sit out the bounce"
+      ],
+      "seconds": 30,
+      "bounce_seconds": 20,
+      "right": 10,
+      "pounce_right": 10,
+      "pounce_wrong": -5,
+      "questions": [
+        {
+          "q": "Which animal's fingerprints are so like ours that they could confuse a crime scene?",
+          "answer": "Koala",
+          "accept": [
+            "koala",
+            "koala bear"
+          ]
+        },
+        {
+          "q": "Which game's pieces include a rook, a bishop and a knight?",
+          "answer": "Chess",
+          "accept": [
+            "chess"
+          ]
+        },
+        {
+          "q": "What does the S in SMS stand for? Either one will do.",
+          "answer": "Short, or Service",
+          "accept": [
+            "short",
+            "service",
+            "short message service"
+          ]
+        },
+        {
+          "q": "Which city has a famous clock tower that people call Big Ben?",
+          "answer": "London",
+          "accept": [
+            "london"
+          ]
+        },
+        {
+          "q": "Which gas makes the bubbles in fizzy drinks?",
+          "answer": "Carbon dioxide",
+          "accept": [
+            "carbon dioxide",
+            "co2"
+          ]
+        },
+        {
+          "q": "How many sides does a stop sign have in most countries?",
+          "answer": "Eight",
+          "accept": [
+            "eight",
+            "8"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "rapid",
+      "title": "Rapid Fire",
+      "blurb": "The picture gets clearer. The points get smaller.",
+      "rules": [
+        "First to buzz answers, out loud, in 10 seconds",
+        "Worth 20, then 15, 10 and 5 as the picture clears",
+        "Wrong costs 5 and you're out of that picture"
+      ],
+      "values": [
+        20,
+        15,
+        10,
+        5
+      ],
+      "step_seconds": 7,
+      "answer_seconds": 10,
+      "wrong": -5,
+      "questions": [
+        {
+          "image": "01.svg",
+          "effect": "blur",
+          "answer": "Taj Mahal"
+        },
+        {
+          "image": "02.svg",
+          "effect": "zoom",
+          "focus": [
+            38,
+            46
+          ],
+          "answer": "Jalebi"
+        },
+        {
+          "image": "03.svg",
+          "effect": "pixel",
+          "answer": "Watermelon"
+        }
+      ]
+    },
+    {
+      "type": "shot",
+      "title": "Name Your Price",
+      "blurb": "Pick your topic. Pick your risk.",
+      "rules": [
+        "Lowest score picks first",
+        "Right wins the points. Wrong loses the same",
+        "Your team only, out loud, in 30 seconds"
+      ],
+      "seconds": 30,
+      "topics": [
+        "Food",
+        "Space",
+        "Sport",
+        "Words"
+      ],
+      "levels": [
+        10,
+        20,
+        30
+      ],
+      "questions": [
+        {
+          "topic": "Food",
+          "points": 10,
+          "q": "What is the main ingredient of hummus?",
+          "answer": "Chickpeas"
+        },
+        {
+          "topic": "Food",
+          "points": 20,
+          "q": "Which spice, by weight, is the world's most expensive?",
+          "answer": "Saffron"
+        },
+        {
+          "topic": "Food",
+          "points": 30,
+          "q": "Which fruit was named after a bird, not the other way round?",
+          "answer": "Kiwifruit"
+        },
+        {
+          "topic": "Space",
+          "points": 10,
+          "q": "Which planet is known as the Red Planet?",
+          "answer": "Mars"
+        },
+        {
+          "topic": "Space",
+          "points": 20,
+          "q": "What was the name of the first artificial satellite?",
+          "answer": "Sputnik 1"
+        },
+        {
+          "topic": "Space",
+          "points": 30,
+          "q": "Which planet rotates on its side, tilted by about 98 degrees?",
+          "answer": "Uranus"
+        },
+        {
+          "topic": "Sport",
+          "points": 10,
+          "q": "How many players does a cricket team have on the field?",
+          "answer": "Eleven"
+        },
+        {
+          "topic": "Sport",
+          "points": 20,
+          "q": "In which sport would you perform a slam dunk?",
+          "answer": "Basketball"
+        },
+        {
+          "topic": "Sport",
+          "points": 30,
+          "q": "Which country hosted the first modern Olympics, in 1896?",
+          "answer": "Greece"
+        },
+        {
+          "topic": "Words",
+          "points": 10,
+          "q": "What do you call a word that reads the same backwards?",
+          "answer": "A palindrome"
+        },
+        {
+          "topic": "Words",
+          "points": 20,
+          "q": "Which English word for a strong wind comes from Chinese or Arabic words for a great wind?",
+          "answer": "Typhoon"
+        },
+        {
+          "topic": "Words",
+          "points": 30,
+          "q": "What is a group of crows called?",
+          "answer": "A murder"
+        }
+      ]
+    },
+    {
+      "type": "last",
+      "title": "Closest Wins",
+      "blurb": "One number. The nearest guess takes it.",
+      "rules": [
+        "See the topic, then set your wager",
+        "Every team guesses the number",
+        "Closest wins their wager. Everyone else loses theirs"
+      ],
+      "seconds": 30,
+      "min_cap": 50,
+      "questions": [
+        {
+          "topic": "The human body",
+          "q": "How many bones does an adult human usually have?",
+          "answer": 206
+        }
+      ]
+    }
+  ]
+}

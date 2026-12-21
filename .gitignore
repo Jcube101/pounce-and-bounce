@@ -1,0 +1,6 @@
+# Your quizzes, scores and keys. Never commit this folder: it holds the answers.
+data/
+.env
+*.zip
+__pycache__/
+.pytest_cache/

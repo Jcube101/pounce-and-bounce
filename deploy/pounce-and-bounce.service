@@ -1,0 +1,14 @@
+[Unit]
+Description=Pounce and Bounce live quiz
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/projects/pounce-and-bounce
+EnvironmentFile=%h/projects/pounce-and-bounce/.env
+ExecStart=/usr/bin/python3 server.py
+Restart=always
+RestartSec=2
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

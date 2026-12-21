@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Host</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Ccircle r='16' fill='%23fff'/%3E%3Ccircle r='11'/%3E%3Ccircle r='3' fill='%23ffd400'/%3E%3C/svg%3E"><link rel="stylesheet" href="/static/common.css"><style>
+:root{--range:#1b3be0}:focus-visible{outline-color:#1b3be0}
+body{background:#fff;color:#000;font-size:17px;padding-bottom:190px}
+:focus-visible{outline-color:var(--range)}
+header{position:sticky;top:0;background:#000;color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;z-index:2}header b{flex:1;min-width:0;font-weight:800;line-height:1.15}header small{display:block;font-weight:500;color:#cfcfcf}header button{min-height:44px;padding:0 14px;background:#fff;color:#000;border:0;border-radius:4px;font-weight:800}
+#t{font-weight:800;font-size:26px;min-width:1.6em;text-align:right}
+main{max-width:640px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.q{font-size:18px}.a{background:var(--range);color:#fff;padding:12px 14px;border-radius:4px}.a b{font-size:24px;font-weight:800;display:block;line-height:1.15}.a small{font-size:15px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ccc;min-height:56px}.row .g{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:#444;font-size:14px}.row .n{font-weight:800;font-size:20px}
+.yn{display:flex;gap:6px}.yn button,.sq{min-width:52px;height:48px;border:2px solid #000;background:#fff;border-radius:4px;font-weight:800;font-size:18px}.yn .y.on{background:var(--good)}.yn .x.on{background:var(--bad)}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #000;padding:10px 14px max(10px,env(safe-area-inset-bottom));z-index:2}footer>div{max-width:640px;margin:0 auto;display:grid;gap:8px}
+.go{min-height:62px;border:0;border-radius:4px;background:var(--range);color:#fff;font-weight:800;font-size:20px;width:100%}.go.y{background:var(--good);color:#000}.go.x{background:var(--bad);color:#000}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.alt{min-height:48px;border:2px solid #000;border-radius:4px;background:#fff;font-weight:600;padding:0 8px}.alt:disabled{opacity:.35}.alt.warn{border-color:#c8190c;color:#a81005}.alt.on{background:#000;color:#fff}
+#sheet{position:fixed;inset:0;background:#fff;z-index:3;overflow:auto;padding:16px 16px 40px}#sheet>div{max-width:640px;margin:0 auto;display:grid;gap:14px}#sheet h2{font-size:22px;margin-top:10px}
+input{min-height:48px;border:2px solid #000;border-radius:4px;padding:0 12px;width:100%;background:#fff}
+.pic{width:100%;max-height:200px;object-fit:contain;background:#eee}
+.off{color:#a81005;font-weight:600}
+.cells{display:grid;gap:6px}.cells>div{display:grid;grid-template-columns:1.8fr 1fr 1fr 1fr;gap:6px;align-items:center}
+#msg{position:fixed;left:14px;right:14px;bottom:200px;background:#000;color:#fff;padding:14px 16px;font-weight:600;border-radius:4px;z-index:6}
+#pin{position:fixed;inset:0;background:#fff;display:grid;place-content:center;gap:14px;z-index:5;padding:20px}#pin input{font-size:28px;text-align:center;min-height:60px}
+#off{background:var(--bad);text-align:center;font-weight:600;padding:4px}
+</style></head><body><header><b id="where">Host</b><span id="t"></span><button id="menu">Scores & tools</button></header><div id="off" hidden>Reconnecting</div><main></main><footer hidden><div></div></footer><div id="sheet" hidden><div></div></div><div id="msg" role="alert" hidden></div>
+<form id="pin" hidden><h1>Host</h1><label>Host PIN<input inputmode="numeric" autocomplete="off"></label><button class="go">Open controls</button></form>
+<script src="/static/common.js"></script><script src="/static/host.js"></script></body></html>
