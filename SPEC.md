@@ -22,6 +22,6 @@
 - Call Your Shot: it leaves the pick order. If it was its turn, the board returns for the next team, and an unanswered pick goes back on the board. Questions it would have had stay unused, squares it already used stay used, and the round ends when each remaining team has had a turn.
 - Last Shot: its wager and guess are dropped, and its shot leaves the reveal if it was already shown.
 
-**Paths:** routes match the path exactly as sent. Only file names under `/static/` and `/media/` are decoded. A proxy login on `/admin` and the app therefore agree on what is admin, and `/admin%2Fapi%2Fexport` is a 404.
+**Paths:** routes match the path exactly as sent. Only file names under `/static/` and `/media/` are decoded. A proxy login on `/admin` and the app therefore agree on what is admin, and `/admin%2Fapi%2Fexport` and `/admin;x` are 404s.
 
 **Not included:** accounts, audio, several live quizzes at once.

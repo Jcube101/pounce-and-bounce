@@ -121,6 +121,9 @@ def test_security_and_bad_input(g):
     for p in ("/data/host_keys.json", "/static/../server.py", "/static/%2e%2e/examples/demo/quiz.json", "/quiz.json"): assert g.req(p)[0] == 404
     # A proxy login on /admin doesn't read %2F as a slash, so encoded paths must not reach the admin API.
     for p in ("/admin%2Fapi%2Flist", "/admin%2fapi%2fexport?slug=test-quiz", "/%61dmin/api/list"): assert g.req(p, key=g.hk)[0] == 404
+    # Nor does it read ;params as separate from the path: /admin;x is not /admin to the proxy, so it must not be to the app.
+    for p in ("/admin;x", "/admin/api/list;x", "/admin/api/export;x?slug=test-quiz"): assert g.req(p, key=g.hk)[0] == 404
+    assert g.req("/admin")[0] == 200 and g.req("/admin/api/list", key=g.hk)[0] == 200
     assert g.req("/static/common%2Ecss")[0] == 200
     assert g.req("/api/join", {"name": "TEAM 1"})[0] == 409
     code = g.game.s["teams"][1]["code"]
