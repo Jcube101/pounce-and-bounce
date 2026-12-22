@@ -7,7 +7,7 @@
 import argparse, base64, binascii, copy, difflib, io, json, math, os, re, secrets, shutil, socket, sys, threading, time, unicodedata, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from qr import qr_svg
 
@@ -1112,8 +1112,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def route_get(self):
-        u = urlparse(self.path)
-        # Route on the path as sent: a proxy login on /admin doesn't read %2F as a slash. Only file names are decoded.
+        u = urlsplit(self.path)
+        # Route on the path as sent: a proxy login on /admin doesn't read %2F as a slash or ;x as params. Only file names are decoded.
         path, qs = u.path, parse_qs(u.query)
         if path in self.PAGES:
             return self.send(200, (ROOT / "static" / self.PAGES[path]).read_bytes(), "text/html; charset=utf-8")
@@ -1212,7 +1212,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0))
         except ValueError:
             n = -1
-        path = urlparse(self.path).path
+        path = urlsplit(self.path).path
         big = path == "/admin/api/upload" and self.is_host(self.key())
         if not 0 <= n <= (MAX_UPLOAD * 4 // 3 + 100000 if big else 4096):
             self.close_connection = True
